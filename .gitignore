@@ -1,0 +1,51 @@
+# Dependencies
+backend/node_modules/
+backend/dist/
+freedesk-client/.dart_tool/
+freedesk-client/build/
+freedesk-client/.packages
+freedesk-client/pubspec.lock
+
+# Environment
+.env
+backend/.env
+*.env.local
+
+# RustDesk server data (contains keys)
+server-data/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Docker volumes
+pgdata/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Flutter
+freedesk-client/android/
+freedesk-client/ios/
+freedesk-client/macos/
+freedesk-client/linux/
+freedesk-client/web/
+freedesk-client/.metadata
+
+# Prisma / generated
+backend/prisma/
+backend/src/generated/
+
+# Test coverage
+coverage/
+
+# Package output
+freedesk-client/dist/

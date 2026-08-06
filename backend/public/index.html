@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FreeDesk — Enterprise Remote Desktop</title>
+  <style>
+    :root {
+      --bg-primary: #09090b;
+      --bg-secondary: #18181b;
+      --bg-card: #1a1a1e;
+      --border: #27272a;
+      --border-light: #3f3f46;
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --text-dim: #71717a;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: #1e3a5f;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 10px;
+      --sidebar-w: 260px;
+      --transition: 150ms ease;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { font-family: var(--font); background: var(--bg-primary); color: var(--text); display: flex; }
+    a { color: var(--accent); text-decoration: none; }
+
+    .sidebar {
+      width: var(--sidebar-w); background: var(--bg-secondary); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+    }
+    .sidebar-logo { padding: 24px 20px; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: var(--text); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo span { color: var(--accent); }
+    .sidebar-nav { flex: 1; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
+    .sidebar-nav a {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius);
+      color: var(--text-muted); font-size: 14px; font-weight: 500; transition: all var(--transition); cursor: pointer; text-decoration: none;
+    }
+    .sidebar-nav a:hover { background: var(--bg-card); color: var(--text); }
+    .sidebar-nav a.active { background: var(--accent-soft); color: var(--accent); }
+    .sidebar-nav a .icon { width: 20px; text-align: center; font-size: 16px; }
+    .sidebar-footer { padding: 16px 20px; font-size: 12px; color: var(--text-dim); border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .sidebar-footer button { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px; padding: 4px 8px; border-radius: 6px; }
+    .sidebar-footer button:hover { color: var(--danger); }
+
+    .main { margin-left: var(--sidebar-w); flex: 1; padding: 32px 40px; min-height: 100vh; }
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+    .page-header p { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .card-header h2 { font-size: 16px; font-weight: 600; }
+
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+    .form-group input, .form-group select {
+      padding: 10px 14px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); font-size: 14px; outline: none; transition: border var(--transition); font-family: var(--font);
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+    .form-group select { cursor: pointer; }
+    .form-group select option { background: var(--bg-secondary); color: var(--text); }
+
+    .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 600; font-family: var(--font); transition: all var(--transition); display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(59,130,246,0.3); }
+    .btn-secondary { background: var(--bg-secondary); color: var(--text); border: 1px solid var(--border-light); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 14px; font-size: 13px; }
+    .btn-xs { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+    th { color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+    tr:hover td { background: rgba(255,255,255,0.01); }
+    .empty-row td { text-align: center; color: var(--text-dim); padding: 40px 16px; }
+
+    .badge { padding: 3px 10px; border-radius: 100px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .badge-success { background: #052e16; color: #86efac; }
+    .badge-danger { background: #450a0a; color: #fca5a5; }
+    .badge-warning { background: #422006; color: #fde68a; }
+    .badge-info { background: var(--accent-soft); color: #93c5fd; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot-online { background: var(--success); }
+    .dot-offline { background: var(--text-dim); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .stats-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+    .stats-card .label { font-size: 13px; color: var(--text-muted); }
+    .stats-card .value { font-size: 32px; font-weight: 700; margin-top: 4px; letter-spacing: -1px; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 200; backdrop-filter: blur(4px); }
+    .modal { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 28px; width: 480px; max-width: 90vw; animation: modalIn 200ms ease; }
+    @keyframes modalIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal h3 { font-size: 18px; margin-bottom: 20px; }
+
+    .toasts { position: fixed; top: 20px; right: 20px; z-index: 300; display: flex; flex-direction: column; gap: 10px; }
+    .toast { padding: 14px 20px; border-radius: var(--radius); font-size: 14px; font-weight: 500; animation: slideIn 200ms ease; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); min-width: 300px; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast.success { background: #052e16; color: #86efac; border: 1px solid #166534; }
+    .toast.error { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; }
+
+    .spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-overlay { display: flex; align-items: center; justify-content: center; padding: 40px; gap: 12px; color: var(--text-muted); }
+
+    .hidden { display: none !important; }
+    .fade-in { animation: fadeIn 300ms ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .auth-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; width: 100%; margin-left: 0; padding: 40px 20px; }
+    .auth-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 48px; width: 420px; max-width: 100%; }
+    .auth-card h1 { font-size: 28px; margin-bottom: 4px; }
+    .auth-card .subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 32px; }
+    .auth-card .form-group { margin-bottom: 16px; }
+    .auth-card .btn { width: 100%; justify-content: center; padding: 12px; }
+    .auth-tabs { display: flex; gap: 0; margin-bottom: 32px; background: var(--bg-primary); border-radius: 10px; padding: 4px; }
+    .auth-tabs button { flex: 1; padding: 10px; background: none; border: none; color: var(--text-muted); font-size: 14px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: all var(--transition); font-family: var(--font); }
+    .auth-tabs button.active { background: var(--accent); color: #fff; }
+    .auth-error { color: var(--danger); font-size: 13px; margin-top: 6px; }
+
+    .perm-check { display: flex; align-items: center; gap: 8px; transition: all var(--transition); }
+    .perm-check input { cursor: pointer; accent-color: var(--accent); }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding: 20px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo"><span>⚡</span>FreeDesk</div>
+  <nav class="sidebar-nav">
+    <a data-page="dashboard" class="active" onclick="navigate('dashboard')"><span class="icon">◻</span>Dashboard</a>
+    <a data-page="devices" onclick="navigate('devices')"><span class="icon">🖥</span>Devices</a>
+    <a data-page="requests" onclick="navigate('requests')" id="nav-requests"><span class="icon">📨</span>Requests</a>
+    <a data-page="sessions" onclick="navigate('sessions')" id="nav-sessions"><span class="icon">📡</span>Active Sessions</a>
+    <a data-page="history" onclick="navigate('history')" id="nav-history"><span class="icon">📋</span>Session History</a>
+    <a data-page="access" onclick="navigate('access')" id="nav-access"><span class="icon">🔑</span>Access</a>
+    <a data-page="users" onclick="navigate('users')" id="nav-users"><span class="icon">👥</span>Users</a>
+    <a data-page="roles" onclick="navigate('roles')" id="nav-roles"><span class="icon">⚙</span>Roles</a>
+  </nav>
+  <div class="sidebar-footer">
+    <span id="userDisplay"></span>
+    <button onclick="logout()">Logout</button>
+  </div>
+</aside>
+
+<!-- Auth Page -->
+<div class="auth-page hidden" id="authPage">
+  <div class="auth-card">
+    <h1>FreeDesk Admin</h1>
+    <p class="subtitle">Enterprise Remote Desktop Management</p>
+    <div class="auth-tabs">
+      <button id="tabLogin" class="active" onclick="switchAuthTab('login')">Sign In</button>
+      <button id="tabRegister" onclick="switchAuthTab('register')">Register</button>
+    </div>
+    <div id="loginForm">
+      <div class="form-group"><label>Email</label><input id="loginEmail" type="email" placeholder="admin@company.com"></div>
+      <div class="form-group"><label>Password</label><input id="loginPassword" type="password" placeholder="Enter your password" onkeydown="if(event.key==='Enter')login()"></div>
+      <button class="btn btn-primary" onclick="login()">Sign In</button>
+      <div id="loginError" class="auth-error"></div>
+    </div>
+    <div id="registerForm" class="hidden">
+      <div class="form-group"><label>Company Name</label><input id="regCompany" placeholder="Acme Corp"></div>
+      <div class="form-group"><label>Admin Email</label><input id="regEmail" type="email" placeholder="admin@company.com"></div>
+      <div class="form-group"><label>Password</label><input id="regPassword" type="password" placeholder="Minimum 6 characters"></div>
+      <button class="btn btn-primary" onclick="register()">Create Account</button>
+      <div id="registerError" class="auth-error"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<main class="main hidden" id="mainContent">
+  <div id="page-dashboard" class="fade-in"></div>
+  <div id="page-devices" class="hidden fade-in"></div>
+  <div id="page-users" class="hidden fade-in"></div>
+  <div id="page-access" class="hidden fade-in"></div>
+  <div id="page-sessions" class="hidden fade-in"></div>
+  <div id="page-history" class="hidden fade-in"></div>
+  <div id="page-roles" class="hidden fade-in"></div>
+  <div id="page-requests" class="hidden fade-in"></div>
+</main>
+
+<div id="toasts" class="toasts"></div>
+<div id="modal" class="hidden"></div>
+
+<script>
+const API = 'http://localhost:3001/api';
+let token = localStorage.getItem('token');
+let permissions = [];
+let currentPage = 'dashboard';
+let roles = [];
+
+function toast(msg, type='success') {
+  const container = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${type==='success'?'✓':'✕'}</span>${msg}`;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(100%)'; setTimeout(() => el.remove(), 200); }, 3500);
+}
+
+async function request(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  const res = await fetch(`${API}${path}`, { ...options, headers });
+  const data = res.headers.get('content-type')?.includes('json') ? await res.json() : {};
+  if (!res.ok) throw new Error(data.message || 'Request failed');
+  return data;
+}
+
+function switchAuthTab(tab) {
+  document.getElementById('tabLogin').classList.toggle('active', tab==='login');
+  document.getElementById('tabRegister').classList.toggle('active', tab==='register');
+  document.getElementById('loginForm').classList.toggle('hidden', tab!=='login');
+  document.getElementById('registerForm').classList.toggle('hidden', tab!=='register');
+}
+
+async function login() {
+  try {
+    const res = await request('/auth/login', { method:'POST', body: JSON.stringify({ email: document.getElementById('loginEmail').value, password: document.getElementById('loginPassword').value }) });
+    token = res.access_token;
+    localStorage.setItem('token', token);
+    await loadApp();
+  } catch(e) { document.getElementById('loginError').textContent = e.message; }
+}
+
+async function register() {
+  try {
+    const res = await request('/auth/register', { method:'POST', body: JSON.stringify({ email: document.getElementById('regEmail').value, password: document.getElementById('regPassword').value, company: document.getElementById('regCompany').value }) });
+    token = res.access_token;
+    localStorage.setItem('token', token);
+    await loadApp();
+  } catch(e) { document.getElementById('registerError').textContent = e.message; }
+}
+
+function logout() {
+  localStorage.removeItem('token');
+  token = null;
+  showAuth();
+}
+
+function showAuth() {
+  document.getElementById('authPage').classList.remove('hidden');
+  document.getElementById('sidebar').style.display = 'none';
+  document.getElementById('mainContent').classList.add('hidden');
+}
+
+function hasPerm(key) { return permissions.includes(key); }
+function canDashboard() { return hasPerm('dashboard.access'); }
+
+function updateSidebarPerms() {
+  document.getElementById('nav-users').style.display = hasPerm('users.view') ? '' : 'none';
+  document.getElementById('nav-access').style.display = hasPerm('users.manage_access') ? '' : 'none';
+  document.getElementById('nav-sessions').style.display = hasPerm('sessions.view') ? '' : 'none';
+  document.getElementById('nav-history').style.display = hasPerm('sessions.history') ? '' : 'none';
+  document.getElementById('nav-roles').style.display = hasPerm('roles.manage') ? '' : 'none';
+  document.getElementById('nav-requests').style.display = hasPerm('sessions.view') ? '' : 'none';
+}
+
+async function loadApp() {
+  document.getElementById('authPage').classList.add('hidden');
+  document.getElementById('sidebar').style.display = 'flex';
+  document.getElementById('mainContent').classList.remove('hidden');
+  try {
+    const org = await request('/organizations/me');
+    document.getElementById('userDisplay').textContent = org.name;
+
+    const permsRes = await request('/rbac/permissions').catch(() => ({ length: 0 }));
+    if (permsRes.length) {
+      permissions = permsRes.map(p => p.key);
+    } else {
+      permissions = ['dashboard.access','devices.view','devices.create','devices.delete','devices.connect','devices.status','requests.send','requests.respond','sessions.view','sessions.history','users.view','users.create','users.delete','users.manage_access','roles.manage','organization.manage'];
+    }
+
+    if (!canDashboard()) {
+      document.getElementById('mainContent').innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:center;min-height:80vh;text-align:center">
+          <div>
+            <h1 style="font-size:24px;margin-bottom:8px">Use the Desktop App</h1>
+            <p style="color:var(--text-muted);max-width:400px">This dashboard is for administrators only.<br>Please use the FreeDesk desktop client to connect to devices.</p>
+          </div>
+        </div>`;
+      document.getElementById('sidebar').style.display = 'none';
+      return;
+    }
+
+    updateSidebarPerms();
+    navigate('dashboard');
+  } catch(e) {
+    if (e.message.includes('Unauthorized')) { logout(); return; }
+  }
+}
+
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+
+  const pages = ['dashboard','devices','users','access','sessions','history','roles','requests'];
+  pages.forEach(p => document.getElementById(`page-${p}`).classList.toggle('hidden', p !== page));
+
+  switch(page) {
+    case 'dashboard': renderDashboard(); break;
+    case 'devices': renderDevices(); break;
+    case 'users': renderUsers(); break;
+    case 'access': renderAccess(); break;
+    case 'sessions': renderSessions(); break;
+    case 'history': renderHistory(); break;
+    case 'roles': renderRoles(); break;
+    case 'requests': renderRequests(); break;
+  }
+}
+
+// =============== DASHBOARD ===============
+async function renderDashboard() {
+  const el = document.getElementById('page-dashboard');
+  el.innerHTML = '<div class="page-header"><h1>Dashboard</h1><p>Overview of your remote desktop infrastructure</p></div><div class="loading-overlay"><div class="spinner"></div>Loading…</div>';
+
+  try {
+    const [devices, sessions, org] = await Promise.all([
+      request('/devices'),
+      request('/sessions/active').catch(() => []),
+      request('/organizations/me'),
+    ]);
+    const online = devices.filter(d => d.status === 'online').length;
+
+    el.innerHTML = `
+      <div class="page-header"><h1>Dashboard</h1><p>${org.name} — Overview</p></div>
+      <div class="grid-3" style="margin-bottom:32px">
+        <div class="stats-card"><div class="label">Total Devices</div><div class="value">${devices.length}</div></div>
+        <div class="stats-card"><div class="label">Devices Online</div><div class="value" style="color:var(--success)">${online}</div></div>
+        <div class="stats-card"><div class="label">Active Sessions</div><div class="value" style="color:var(--accent)">${Array.isArray(sessions) ? sessions.length : 0}</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>Recent Devices</h2><button class="btn btn-secondary btn-sm" onclick="navigate('devices')">View All</button></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Status</th><th>Name</th><th>Peer ID</th></tr></thead>
+            <tbody>${devices.slice(0,8).map(d => `<tr><td><span class="badge ${d.status==='online'?'badge-success':'badge-danger'}"><span class="dot ${d.status==='online'?'dot-online':'dot-offline'}"></span>${d.status}</span></td><td>${d.name}</td><td style="font-family:monospace">${d.rustdeskId}</td></tr>`).join('') || '<tr class="empty-row"><td colspan="3">No devices yet — <a href="#" onclick="navigate(\'devices\')">add one</a></td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>`;
+  } catch(e) { el.innerHTML = `<div class="page-header"><h1>Dashboard</h1></div><div class="card"><p style="color:var(--text-muted)">Could not load dashboard.</p></div>`; }
+}
+
+// =============== DEVICES ===============
+async function renderDevices() {
+  const el = document.getElementById('page-devices');
+  el.innerHTML = `
+    <div class="page-header"><h1>Devices</h1><p>Devices auto-register when users install the desktop client</p></div>
+    <div class="card">
+      <div class="card-header"><h2>All Devices</h2><span style="color:var(--text-muted);font-size:13px">Auto-registered from client app</span></div>
+      <div id="devicesLoading" class="loading-overlay"><div class="spinner"></div>Loading devices…</div>
+      <div id="devicesTable" class="table-wrap hidden"></div>
+    </div>`;
+
+  loadDevicesTable();
+}
+
+async function loadDevicesTable() {
+  try {
+    const devices = await request('/devices');
+    document.getElementById('devicesLoading').classList.add('hidden');
+    document.getElementById('devicesTable').classList.remove('hidden');
+    document.getElementById('devicesTable').innerHTML = `
+      <table>
+        <thead><tr><th>Status</th><th>Name</th><th>Peer ID</th><th>Owner</th><th>OS</th><th>Last Seen</th></tr></thead>
+        <tbody>${devices.map(d => `<tr>
+          <td><span class="badge ${d.status==='online'?'badge-success':'badge-danger'}"><span class="dot ${d.status==='online'?'dot-online':'dot-offline'}"></span>${d.status}</span></td>
+          <td><strong>${d.name}</strong></td>
+          <td style="font-family:monospace">${d.rustdeskId}</td>
+          <td style="color:var(--text-muted)">${d.user?.email || '—'}</td>
+          <td style="color:var(--text-muted)">${d.os || d.hostname || '—'}</td>
+          <td style="color:var(--text-muted)">${new Date(d.lastSeen).toLocaleString()}</td>
+        </tr>`).join('') || '<tr class="empty-row"><td colspan="6">No devices registered — they appear automatically when users install the desktop client</td></tr>'}</tbody>
+      </table>`;
+  } catch(e) { document.getElementById('devicesLoading').innerHTML = 'Failed to load devices.'; }
+}
+
+async function removeDevice(id) {
+  if (!confirm('Remove this device?')) return;
+  await request(`/devices/${id}`, { method:'DELETE' });
+  toast('Device removed');
+  loadDevicesTable();
+}
+
+// =============== USERS ===============
+async function renderUsers() {
+  if (!hasPerm('users.view')) return;
+  const el = document.getElementById('page-users');
+  el.innerHTML = `<div class="page-header"><h1>Users</h1><p>Manage team members</p></div><div class="loading-overlay"><div class="spinner"></div></div>`;
+
+  try {
+    const [users, pending, rolesList] = await Promise.all([
+      request('/users'), request('/users/pending'), request('/rbac/roles')
+    ]);
+    roles = rolesList;
+    const dashboardUsers = users.filter(u => u.type === 'dashboard');
+    const employees = users.filter(u => u.type === 'employee');
+    const activeEmployees = employees.filter(u => u.status === 'approved');
+    const deactivatedEmployees = employees.filter(u => u.status === 'deactivated');
+
+    el.innerHTML = `
+      <div class="page-header"><h1>Users</h1><p>${dashboardUsers.length} dashboard user${dashboardUsers.length!==1?'s':''} · ${activeEmployees.length} active employee${activeEmployees.length!==1?'s':''}${deactivatedEmployees.length ? ' · '+deactivatedEmployees.length+' deactivated' : ''}</p></div>
+
+      ${pending.length ? `
+      <div class="card" style="border-color:var(--warning)">
+        <div class="card-header"><h2>Pending Approvals</h2><span class="badge badge-warning">${pending.length} new</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Email</th><th>Registered</th><th>Actions</th></tr></thead>
+            <tbody>${pending.map(u => `<tr>
+              <td><strong>${u.email}</strong></td>
+              <td style="color:var(--text-muted)">${new Date(u.createdAt).toLocaleString()}</td>
+              <td style="display:flex;gap:6px">
+                <button class="btn btn-primary btn-xs" onclick="approveUser('${u.id}')">Approve</button>
+                <button class="btn btn-danger btn-xs" onclick="rejectUser('${u.id}')">Reject</button>
+              </td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </div>` : ''}
+
+      ${hasPerm('users.create') ? `
+      <div class="card">
+        <div class="card-header"><h2>Add Dashboard User</h2><span style="color:var(--text-muted);font-size:12px">For management staff only</span></div>
+        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr auto;align-items:end">
+          <div class="form-group"><label>Email</label><input id="newUserEmail" type="email" placeholder="admin@company.com"></div>
+          <div class="form-group"><label>Password</label><input id="newUserPassword" type="password" placeholder="Min 6 characters"></div>
+          <div class="form-group"><label>Role</label><select id="newUserRole">${roles.map(r => `<option value="${r.id}">${r.name}</option>`).join('')}</select></div>
+          <button class="btn btn-primary" onclick="addUser()">Add Dashboard User</button>
+        </div>
+        <div id="userError" style="color:var(--danger);font-size:13px;margin-top:8px"></div>
+      </div>` : ''}
+
+      <div class="card">
+        <div class="card-header"><h2>Dashboard Users</h2><span style="color:var(--text-muted);font-size:12px">Created by Super Admin</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
+            <tbody>${dashboardUsers.map(u => `<tr><td><strong>${u.email}</strong></td><td><span class="badge badge-info">${u.role?.name || '—'}</span></td><td style="color:var(--text-muted)">${new Date(u.createdAt).toLocaleDateString()}</td></tr>`).join('') || '<tr class="empty-row"><td colspan="3">No dashboard users</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>Employees</h2><span style="color:var(--text-muted);font-size:12px">Self-registered from FreeDesk — admin approves them above</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Email</th><th>Status</th><th>Role</th><th>Joined</th><th>Actions</th></tr></thead>
+            <tbody>${employees.map(u => `<tr>
+              <td><strong>${u.email}</strong></td>
+              <td><span class="badge ${u.status==='approved'?'badge-success':u.status==='pending'?'badge-warning':u.status==='rejected'?'badge-danger':'badge-danger'}">${u.status}</span></td>
+              <td><span class="badge badge-info">${u.role?.name || '—'}</span></td>
+              <td style="color:var(--text-muted)">${new Date(u.createdAt).toLocaleDateString()}</td>
+              <td>${u.status==='approved' ? `<button class="btn btn-danger btn-xs" onclick="deactivateUser('${u.id}')">Deactivate</button>` : u.status==='deactivated' ? `<button class="btn btn-primary btn-xs" onclick="activateUser('${u.id}')">Reactivate</button>` : '—'}</td>
+            </tr>`).join('') || '<tr class="empty-row"><td colspan="5">No employees yet — they self-register from the FreeDesk app</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>`;
+  } catch(e) { el.innerHTML = `<div class="page-header"><h1>Users</h1></div><div class="card"><p style="color:var(--text-muted)">Could not load users.</p></div>`; }
+}
+
+async function addUser() {
+  try {
+    await request('/users', { method:'POST', body: JSON.stringify({ email: document.getElementById('newUserEmail').value, password: document.getElementById('newUserPassword').value, roleId: document.getElementById('newUserRole').value, type: 'dashboard' }) });
+    document.getElementById('newUserEmail').value = '';
+    document.getElementById('newUserPassword').value = '';
+    toast('Dashboard user created');
+    renderUsers();
+  } catch(e) { document.getElementById('userError').textContent = e.message; }
+}
+
+async function approveUser(id) {
+  await request(`/users/${id}/approve`, { method:'POST' });
+  toast('Employee approved');
+  renderUsers();
+}
+async function rejectUser(id) {
+  await request(`/users/${id}/reject`, { method:'POST' });
+  toast('Employee rejected');
+  renderUsers();
+}
+async function deactivateUser(id) {
+  if (!confirm('Deactivate this employee? They will not be able to log in.')) return;
+  await request(`/users/${id}/deactivate`, { method:'POST' });
+  toast('Employee deactivated');
+  renderUsers();
+}
+async function activateUser(id) {
+  await request(`/users/${id}/activate`, { method:'POST' });
+  toast('Employee reactivated');
+  renderUsers();
+}
+
+// =============== ACCESS MANAGEMENT ===============
+async function renderAccess() {
+  if (!hasPerm('users.manage_access')) { document.getElementById('page-access').innerHTML = '<div class="page-header"><h1>Access Denied</h1></div>'; return; }
+  const el = document.getElementById('page-access');
+  el.innerHTML = `<div class="page-header"><h1>Device Access</h1><p>Grant or revoke device access</p></div><div class="loading-overlay"><div class="spinner"></div></div>`;
+
+  try {
+    const [users, devices] = await Promise.all([request('/users'), request('/devices')]);
+    el.innerHTML = `
+      <div class="page-header"><h1>Device Access</h1><p>Control which users can access each device</p></div>
+      <div class="card">
+        <div class="card-header"><h2>Grant Access</h2></div>
+        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr auto;align-items:end">
+          <div class="form-group"><label>User</label><select id="accessUser">${users.map(u => `<option value="${u.id}">${u.email}</option>`).join('')}</select></div>
+          <div class="form-group"><label>Device</label><select id="accessDevice">${devices.map(d => `<option value="${d.id}">${d.name} (${d.rustdeskId})</option>`).join('')}</select></div>
+          <div class="form-group"><label>Permission</label><select id="accessPerm"><option value="connect">Connect</option><option value="view">View Only</option></select></div>
+          <button class="btn btn-primary" onclick="grantAccess()">Grant</button>
+        </div>
+        <div id="accessError" style="color:var(--danger);font-size:13px;margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>Current Access</h2></div>
+        <div id="accessList"><div class="loading-overlay"><div class="spinner"></div></div></div>
+      </div>`;
+
+    loadAccessList(devices);
+  } catch(e) { el.innerHTML = `<div class="page-header"><h1>Device Access</h1></div><p style="color:var(--text-muted)">Failed to load.</p>`; }
+}
+
+async function loadAccessList(devices) {
+  const el = document.getElementById('accessList');
+  let html = '';
+  for (const d of devices) {
+    try {
+      const users = await request(`/access/device/${d.id}/users`);
+      if (users.length) {
+        html += `<div style="margin-bottom:12px"><strong>${d.name}</strong> (${d.rustdeskId})<br>`;
+        users.forEach(a => {
+          html += `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:12px;margin-top:4px"><span class="badge badge-info">${a.user.email}</span><span class="badge badge-warning">${a.permission}</span><button class="btn btn-danger btn-xs" onclick="revokeAccess('${a.user.id}','${d.id}')">✕</button></span>`;
+        });
+        html += '</div>';
+      }
+    } catch(e) {}
+  }
+  el.innerHTML = html || '<p style="color:var(--text-muted)">No access grants yet.</p>';
+}
+
+async function grantAccess() {
+  try {
+    await request('/access/grant', { method:'POST', body: JSON.stringify({ userId: document.getElementById('accessUser').value, deviceId: document.getElementById('accessDevice').value, permission: document.getElementById('accessPerm').value }) });
+    toast('Access granted');
+    renderAccess();
+  } catch(e) { document.getElementById('accessError').textContent = e.message; }
+}
+
+async function revokeAccess(userId, deviceId) {
+  await request(`/access/revoke/${userId}/${deviceId}`, { method:'DELETE' });
+  toast('Access revoked');
+  navigate('access');
+}
+
+// =============== SESSIONS ===============
+async function renderSessions() {
+  if (!hasPerm('sessions.view')) { document.getElementById('page-sessions').innerHTML = '<div class="page-header"><h1>Access Denied</h1></div>'; return; }
+  const el = document.getElementById('page-sessions');
+  el.innerHTML = `<div class="page-header"><h1>Active Sessions</h1><p>Currently ongoing remote sessions</p></div><div class="loading-overlay"><div class="spinner"></div></div>`;
+
+  try {
+    const sessions = await request('/sessions/active');
+    el.innerHTML = `
+      <div class="page-header"><h1>Active Sessions</h1><p>${sessions.length} active session${sessions.length!==1?'s':''}</p></div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>User</th><th>Device</th><th>Started</th><th>Duration</th><th>Actions</th></tr></thead>
+            <tbody>${sessions.map(s => `<tr>
+              <td><strong>${s.user?.email || 'Unknown'}</strong></td>
+              <td>${s.device?.name || 'Unknown'}</td>
+              <td style="color:var(--text-muted)">${new Date(s.startedAt).toLocaleString()}</td>
+              <td><span class="badge badge-success">${formatDuration(s.startedAt)}</span></td>
+              <td><button class="btn btn-danger btn-xs" onclick="endSession('${s.id}')">End Session</button></td>
+            </tr>`).join('') || '<tr class="empty-row"><td colspan="5">No active sessions</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>`;
+  } catch(e) { el.innerHTML = `<div class="page-header"><h1>Active Sessions</h1></div><p style="color:var(--text-muted)">Could not load sessions.</p>`; }
+}
+
+async function endSession(id) {
+  if (!confirm('End this session?')) return;
+  await request(`/sessions/${id}/end`, { method:'POST' });
+  toast('Session ended');
+  navigate('sessions');
+}
+
+function formatDuration(start) {
+  const seconds = Math.round((Date.now() - new Date(start).getTime()) / 1000);
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds/60)}m ${seconds%60}s`;
+  return `${Math.floor(seconds/3600)}h ${Math.floor((seconds%3600)/60)}m`;
+}
+
+// =============== HISTORY ===============
+async function renderHistory() {
+  if (!hasPerm('sessions.history')) { document.getElementById('page-history').innerHTML = '<div class="page-header"><h1>Access Denied</h1></div>'; return; }
+  const el = document.getElementById('page-history');
+  el.innerHTML = `<div class="page-header"><h1>Session History</h1><p>Past remote sessions log</p></div><div class="loading-overlay"><div class="spinner"></div></div>`;
+
+  try {
+    const sessions = await request('/sessions/history');
+    el.innerHTML = `
+      <div class="page-header"><h1>Session History</h1><p>${sessions.length} sessions recorded</p></div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>User</th><th>Device</th><th>Started</th><th>Ended</th><th>Duration</th><th>Status</th></tr></thead>
+            <tbody>${sessions.map(s => `<tr>
+              <td><strong>${s.user?.email || 'Unknown'}</strong></td>
+              <td>${s.device?.name || 'Unknown'}</td>
+              <td style="color:var(--text-muted)">${new Date(s.startedAt).toLocaleString()}</td>
+              <td style="color:var(--text-muted)">${s.endedAt ? new Date(s.endedAt).toLocaleString() : '—'}</td>
+              <td>${s.duration ? Math.floor(s.duration/60)+'m '+s.duration%60+'s' : '—'}</td>
+              <td><span class="badge ${s.status==='active'?'badge-success':'badge-danger'}">${s.status}</span></td>
+            </tr>`).join('') || '<tr class="empty-row"><td colspan="6">No session history</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>`;
+  } catch(e) { el.innerHTML = `<div class="page-header"><h1>Session History</h1></div><p style="color:var(--text-muted)">Could not load history.</p>`; }
+}
+
+// =============== ROLES ===============
+async function renderRoles() {
+  if (!hasPerm('roles.manage')) { document.getElementById('page-roles').innerHTML = '<div class="page-header"><h1>Access Denied</h1></div>'; return; }
+  const el = document.getElementById('page-roles');
+  el.innerHTML = `<div class="page-header"><h1>Roles & Permissions</h1><p>Manage roles and their permissions</p></div><div class="loading-overlay"><div class="spinner"></div></div>`;
+
+  try {
+    const [allRoles, allPerms] = await Promise.all([request('/rbac/roles'), request('/rbac/permissions')]);
+    roles = allRoles;
+    const categories = [...new Set(allPerms.map(p => p.category))];
+
+    el.innerHTML = `<div class="page-header"><h1>Roles & Permissions</h1><p>${allRoles.length} roles defined</p></div>`;
+    allRoles.forEach(role => {
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.innerHTML = `
+        <div class="card-header"><h2>${role.name}</h2><span style="color:var(--text-muted);font-size:13px">${role.description || ''}</span></div>
+        <div style="margin-bottom:12px">
+          ${categories.map(cat => `
+            <div style="margin-bottom:16px">
+              <h4 style="font-size:13px;color:var(--text-muted);text-transform:uppercase;margin-bottom:8px;letter-spacing:0.5px">${cat}</h4>
+              <div style="display:flex;flex-wrap:wrap;gap:10px">
+                ${allPerms.filter(p => p.category === cat).map(p => `
+                  <label class="perm-check" style="font-size:13px;color:var(--text-dim)">
+                    <input type="checkbox" ${role.permissions?.some(rp => rp.key === p.key) ? 'checked' : ''}
+                      onchange="toggleRolePerm('${role.id}','${p.key}',this.checked)">
+                    ${p.name}
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      el.appendChild(div);
+    });
+
+    el.innerHTML += `
+      <div class="card">
+        <div class="card-header"><h2>Create Role</h2></div>
+        <div class="form-row" style="grid-template-columns:1fr 1fr auto;align-items:end">
+          <div class="form-group"><label>Role Name</label><input id="newRoleName" placeholder="Support Team"></div>
+          <div class="form-group"><label>Description</label><input id="newRoleDesc" placeholder="Limited support access"></div>
+          <button class="btn btn-primary" onclick="createRole()">Create</button>
+        </div>
+      </div>`;
+
+  } catch(e) { el.innerHTML = `<div class="page-header"><h1>Roles</h1></div><p style="color:var(--text-muted)">Failed.</p>`; }
+}
+
+async function toggleRolePerm(roleId, permKey, add) {
+  try {
+    const role = roles.find(r => r.id === roleId);
+    const currentPerms = role.permissions?.map(p => p.key) || [];
+    const newPerms = add ? [...currentPerms, permKey] : currentPerms.filter(k => k !== permKey);
+    await request(`/rbac/roles/${roleId}/permissions`, { method:'PUT', body: JSON.stringify({ permissions: newPerms }) });
+    toast('Permissions updated');
+  } catch(e) { toast(e.message, 'error'); navigate('roles'); }
+}
+
+async function createRole() {
+  try {
+    await request('/rbac/roles', { method:'POST', body: JSON.stringify({ name: document.getElementById('newRoleName').value, description: document.getElementById('newRoleDesc').value, permissions: [] }) });
+    toast('Role created');
+    navigate('roles');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// =============== REQUESTS ===============
+async function renderRequests() {
+  const el = document.getElementById('page-requests');
+  el.innerHTML = `<div class="page-header"><h1>Connection Requests</h1><p>Request → Accept/Reject flow</p></div><div class="loading-overlay"><div class="spinner"></div></div>`;
+
+  try {
+    const sent = await request('/requests/sent');
+    const incoming = await request('/requests/incoming');
+    el.innerHTML = `
+      <div class="page-header"><h1>Connection Requests</h1><p>Request → Accept → Session flow</p></div>
+      ${incoming.length ? `
+      <div class="card">
+        <div class="card-header"><h2>Incoming Requests (${incoming.length})</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>From</th><th>Device</th><th>Status</th><th>Time</th><th>Actions</th></tr></thead>
+            <tbody>${incoming.map(r => `<tr>
+              <td><strong>${r.fromUser?.email || 'Unknown'}</strong></td>
+              <td>${r.device?.name || 'Unknown'}</td>
+              <td><span class="badge badge-warning">${r.status}</span></td>
+              <td style="color:var(--text-muted)">${new Date(r.createdAt).toLocaleString()}</td>
+              <td style="display:flex;gap:6px">
+                ${r.status==='pending' ? `<button class="btn btn-primary btn-xs" onclick="respondRequest('${r.id}','accept')">Accept</button><button class="btn btn-danger btn-xs" onclick="respondRequest('${r.id}','reject')">Reject</button>` : ''}
+              </td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </div>` : '<p style="color:var(--text-muted);margin-bottom:24px">No incoming requests</p>'}
+      <div class="card">
+        <div class="card-header"><h2>Sent Requests (${sent.length})</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>To</th><th>Device</th><th>Status</th><th>Time</th><th>Actions</th></tr></thead>
+            <tbody>${sent.map(r => `<tr>
+              <td><strong>${r.toUser?.email || 'Unknown'}</strong></td>
+              <td>${r.device?.name || 'Unknown'}</td>
+              <td><span class="badge ${r.status==='accepted'?'badge-success':r.status==='rejected'?'badge-danger':r.status==='cancelled'?'badge-danger':'badge-warning'}">${r.status}</span></td>
+              <td style="color:var(--text-muted)">${new Date(r.createdAt).toLocaleString()}</td>
+              <td>${r.status==='pending' ? `<button class="btn btn-danger btn-xs" onclick="cancelRequest('${r.id}')">Cancel</button>` : r.sessionId ? 'Session active' : '—'}</td>
+            </tr>`).join('') || '<tr class="empty-row"><td colspan="5">No sent requests</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>`;
+  } catch(e) { el.innerHTML = `<div class="page-header"><h1>Connection Requests</h1></div><p style="color:var(--text-muted)">Failed to load.</p>`; }
+}
+
+async function respondRequest(id, action) {
+  await request(`/requests/${id}/${action}`, { method:'POST' });
+  toast(`Request ${action}ed`);
+  renderRequests();
+}
+
+async function cancelRequest(id) {
+  await request(`/requests/${id}/cancel`, { method:'POST' });
+  toast('Request cancelled');
+  renderRequests();
+}
+
+if (token) loadApp(); else showAuth();
+</script>
+</body>
+</html>
